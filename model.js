@@ -1,3 +1,5 @@
+// model.js - Complete Three.js Code for OBJ/MTL Viewer
+
 // Global variables for scene setup
 let scene, camera, renderer, controls;
 const ASSETS_PATH = './assets/'; // Path to the assets folder
@@ -8,23 +10,26 @@ function init() {
     scene.background = new THREE.Color(0xcccccc); // Light gray background
 
     // 2. Camera Setup (PerspectiveCamera)
-    camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
-    camera.position.z = 5; // Move camera back to see the model
+    // IMPORTANT FIX: Increased the 'far' clipping plane to 100000 
+    // to prevent the model from disappearing when zooming out.
+    // Syntax: PerspectiveCamera( fov, aspect, near, far )
+    camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 100000); 
+    camera.position.z = 5; // Initial camera position
 
     // 3. Renderer Setup (WebGL)
     renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     document.body.appendChild(renderer.domElement);
 
-    // 4. Lighting - Essential for seeing the model
+    // 4. Lighting - Essential for seeing the model and its materials
     const ambientLight = new THREE.AmbientLight(0xffffff, 0.5); // Soft white light
     scene.add(ambientLight);
 
     const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
-    directionalLight.position.set(0, 5, 5); // Light position
+    directionalLight.position.set(0, 5, 5); // Light source position
     scene.add(directionalLight);
 
-    // 5. OrbitControls (Allows user to rotate and zoom the camera)
+    // 5. OrbitControls (Allows user to rotate, pan, and zoom the camera)
     controls = new THREE.OrbitControls(camera, renderer.domElement);
     // controls.autoRotate = true; // Uncomment to make the model spin automatically
     
@@ -42,9 +47,9 @@ function loadModel() {
     // Set the path to the texture/material files
     mtlLoader.setPath(ASSETS_PATH); 
 
-    // Load the MTL file first
+    // 1. Load the MTL file first (to get material data)
     mtlLoader.load(
-        'model.mtl', // Your MTL file name
+        'model.mtl', // Your MTL file name (change if yours is different)
         function (materials) {
             materials.preload();
             
@@ -55,28 +60,28 @@ function loadModel() {
             objLoader.setMaterials(materials);
             objLoader.setPath(ASSETS_PATH);
 
-            // Load the OBJ file
+            // 2. Load the OBJ file
             objLoader.load(
-                'model.obj', // Your OBJ file name
+                'model.obj', // Your OBJ file name (change if yours is different)
                 function (object) {
-                    // Adjust model position and scale if needed
+                    // Optional: Adjust model position and scale if needed
                     // object.scale.set(0.1, 0.1, 0.1); 
                     // object.position.y = -1;
                     
                     scene.add(object);
                     console.log("Model loaded successfully!");
                 },
-                // Optional progress callback
+                // Progress callback
                 function (xhr) {
-                    console.log((xhr.loaded / xhr.total * 100) + '% loaded');
+                    // console.log((xhr.loaded / xhr.total * 100) + '% loaded');
                 },
-                // Optional error callback
+                // Error callback
                 function (error) {
                     console.error('An error happened while loading OBJ:', error);
                 }
             );
         },
-        // Optional error callback
+        // Error callback
         function (error) {
             console.error('An error happened while loading MTL:', error);
         }
@@ -87,7 +92,7 @@ function loadModel() {
 function animate() {
     requestAnimationFrame(animate);
 
-    // Update controls (for rotation/zoom)
+    // Update controls (for user interaction)
     controls.update();
 
     renderer.render(scene, camera);
